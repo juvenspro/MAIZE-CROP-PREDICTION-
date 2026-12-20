@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Train Model | Maize Leaf Disease Detection{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">PAGE 1 — MODEL TRAINING</p>
+    <h1>Prepare the maize dataset and train the CNN</h1>
+    <p>
+        Select multiple <strong>Healthy</strong> maize leaf images and multiple
+        <strong>Infected</strong> maize leaf images. You can upload in several batches.
+        When both classes have enough images, start training.
+    </p>
+</section>
+
+<div class="grid two">
+    <section class="card">
+        <div class="card-head">
+            <h2>1. Upload labelled images</h2>
+            <span class="badge">Dataset</span>
+        </div>
+
+        <form action="{{ url_for('upload_dataset') }}" method="post" enctype="multipart/form-data">
+            <div class="upload-box healthy-box">
+                <label for="healthy_images">Healthy maize leaf images</label>
+                <input type="file" id="healthy_images" name="healthy_images"
+                       accept="image/*" multiple>
+                <small>Select many images from your Kaggle Healthy folder.</small>
+            </div>
+
+            <div class="upload-box infected-box">
+                <label for="infected_images">Infected maize leaf images</label>
+                <input type="file" id="infected_images" name="infected_images"
+                       accept="image/*" multiple>
+                <small>Select many disease images. They will all be grouped as Infected.</small>
+            </div>
+
+            <button type="submit" class="btn primary full">Upload Selected Images</button>
+        </form>
+
+        <div class="dataset-counts">
+            <div>
+                <span class="count-label">Healthy</span>
+                <strong id="healthy-count">{{ counts.healthy }}</strong>
+            </div>
+            <div>
+                <span class="count-label">Infected</span>
+                <strong id="infected-count">{{ counts.infected }}</strong>
+            </div>
+            <div>
+                <span class="count-label">Total</span>
+                <strong id="total-count">{{ counts.healthy + counts.infected }}</strong>
+            </div>
+        </div>
+
+        <form action="{{ url_for('clear_dataset') }}" method="post"
+              onsubmit="return confirm('Clear all uploaded Healthy and Infected images?');">
+            <button type="submit" class="btn danger-outline">Clear Uploaded Dataset</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>2. Train the model</h2>
+            <span class="badge">CNN</span>
+        </div>
+
+        <form id="training-form">
+            <div class="form-grid">
+                <div>
+                    <label for="epochs">Maximum epochs</label>
+                    <input id="epochs" name="epochs" type="number" value="12" min="1" max="100">
+                </div>
+                <div>
+                    <label for="batch_size">Batch size</label>
+                    <select id="batch_size" name="batch_size">
+                        <option value="16">16</option>
+                        <option value="32" selected>32</option>
+                        <option value="64">64</option>
+                    </select>
+                </div>
+                <div class="span-2">
+                    <label for="confidence_threshold">Confidence threshold (%)</label>
+                    <input id="confidence_threshold" name="confidence_threshold"
+                           type="number" value="70" min="50" max="99" step="1">
+                    <small>
+                        Below this confidence, the Predict page will return
+                        “Uncertain — upload a clearer image.”
+                    </small>
+                </div>
+            </div>
+
+            <button id="train-button" type="submit" class="btn primary full"
+                    {% if status.running %}disabled{% endif %}>
+                Start Training
+            </button>
+        </form>
+
+        <div class="training-panel">
+            <div class="status-row">
+                <strong id="status-stage">{{ status.stage }}</strong>
+                <span id="status-percent">{{ status.percent }}%</span>
+            </div>
+            <div class="progress">
+                <div id="progress-bar" style="width: {{ status.percent }}%"></div>
+            </div>
+            <p id="status-message">{{ status.message }}</p>
+            <p id="status-error" class="error-text">
+                {% if status.error %}{{ status.error }}{% endif %}
+            </p>
+        </div>
+
+        <div id="live-metrics" class="metric-grid">
+            {% if status.metrics %}
+            {% for key, value in status.metrics.items() %}
+                <div class="metric">
+                    <span>{{ key.replace('_', ' ')|title }}</span>
+                    <strong>{{ value }}</strong>
+                </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+{% if model_info %}
+<section class="card model-summary">
+    <div class="card-head">
+        <h2>Saved model</h2>
+        <a href="{{ url_for('predict_page') }}" class="btn primary">Go to Predict Page</a>
+    </div>
+
+    <div class="metric-grid">
+        <div class="metric">
+            <span>Test Accuracy</span>
+            <strong>{{ model_info.test_metrics.accuracy }}%</strong>
+        </div>
+        <div class="metric">
+            <span>Precision</span>
+            <strong>{{ model_info.test_metrics.precision }}%</strong>
+        </div>
+        <div class="metric">
+            <span>Recall</span>
+            <strong>{{ model_info.test_metrics.recall }}%</strong>
+        </div>
+        <div class="metric">
+            <span>F1-score</span>
+            <strong>{{ model_info.test_metrics.f1_score }}%</strong>
+        </div>
+        <div class="metric">
+            <span>Confidence threshold</span>
+            <strong>{{ (model_info.confidence_threshold * 100)|round(0)|int }}%</strong>
+        </div>
+        <div class="metric">
+            <span>Trained</span>
+            <strong class="small-value">{{ model_info.trained_at }}</strong>
+        </div>
+    </div>
+
+    <div class="grid two chart-grid">
+        <div>
+            <h3>Training accuracy</h3>
+            <img src="{{ url_for('static', filename='training/training_curves.png') }}?v={{ model_info.trained_at }}"
+                 alt="Training accuracy chart" onerror="this.style.display='none'">
+        </div>
+        <div>
+            <h3>Test confusion matrix</h3>
+            <img src="{{ url_for('static', filename='training/confusion_matrix.png') }}?v={{ model_info.trained_at }}"
+                 alt="Confusion matrix" onerror="this.style.display='none'">
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="note">
+    <strong>Tip for your full Kaggle dataset:</strong>
+    if selecting thousands of files in the browser is slow, copy Healthy images directly into
+    <code>data/healthy</code> and all diseased maize images into <code>data/infected</code>.
+    Then refresh this page and click Train.
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.trainingInitiallyRunning = {{ 'true' if status.running else 'false' }};
+</script>
+{% endblock %}

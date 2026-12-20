@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Predict Leaf | Maize Leaf Disease Detection{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+    <p class="eyebrow">PAGE 2 — LEAF PREDICTION</p>
+    <h1>Upload one maize leaf and get the prediction</h1>
+    <p>
+        The trained CNN predicts <strong>Healthy</strong> or <strong>Infected</strong>.
+        If confidence is below the saved threshold, the result is returned as
+        <strong>Uncertain</strong>.
+    </p>
+</section>
+
+{% if not model_info %}
+<section class="card empty-state">
+    <h2>No trained model found</h2>
+    <p>Upload your Healthy and Infected dataset and train the CNN first.</p>
+    <a href="{{ url_for('train_page') }}" class="btn primary">Go to Train Page</a>
+</section>
+{% else %}
+<div class="grid two prediction-layout">
+    <section class="card">
+        <div class="card-head">
+            <h2>Upload maize leaf</h2>
+            <span class="badge">Prediction</span>
+        </div>
+
+        <form method="post" enctype="multipart/form-data">
+            <div class="upload-box">
+                <label for="leaf_image">Choose one leaf image</label>
+                <input type="file" id="leaf_image" name="leaf_image"
+                       accept="image/*" required>
+                <small>Use a clear image where the maize leaf is visible.</small>
+            </div>
+            <button type="submit" class="btn primary full">Predict Leaf</button>
+        </form>
+
+        <div class="model-mini-info">
+            <p><strong>Model test accuracy:</strong> {{ model_info.test_metrics.accuracy }}%</p>
+            <p><strong>Confidence threshold:</strong>
+                {{ (model_info.confidence_threshold * 100)|round(0)|int }}%
+            </p>
+        </div>
+    </section>
+
+    <section class="card result-card">
+        {% if result %}
+            <div class="result-label {{ result.result_class }}">{{ result.label }}</div>
+
+            {% if preview %}
+            <img class="leaf-preview"
+                 src="data:image/jpeg;base64,{{ preview }}"
+                 alt="Uploaded maize leaf">
+            {% endif %}
+
+            <h2>{{ result.message }}</h2>
+
+            <div class="confidence-line">
+                <span>Prediction confidence</span>
+                <strong>{{ result.confidence }}%</strong>
+            </div>
+            <div class="progress confidence-progress">
+                <div style="width: {{ result.confidence }}%"></div>
+            </div>
+
+            <div class="probabilities">
+                <div>
+                    <span>Healthy probability</span>
+                    <strong>{{ result.healthy_probability }}%</strong>
+                </div>
+                <div>
+                    <span>Infected probability</span>
+                    <strong>{{ result.infected_probability }}%</strong>
+                </div>
+            </div>
+
+            {% if result.label == "Uncertain" %}
+            <div class="note warning-note">
+                Required confidence: {{ result.threshold }}%. The raw model leaned toward
+                <strong>{{ result.predicted_class }}</strong>, but confidence was not high
+                enough to present it as a reliable final result.
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="empty-result">
+                <div class="leaf-icon">🌽</div>
+                <h2>Prediction result will appear here</h2>
+                <p>Choose one maize leaf image and click Predict Leaf.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endif %}
+
+<section class="note">
+    This prototype supports first-level screening only. It does not replace professional
+    agricultural or plant-pathology assessment.
+</section>
+{% endblock %}

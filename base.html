@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Maize Leaf Disease Detection{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div class="container nav-wrap">
+        <a class="brand" href="{{ url_for('train_page') }}">
+            Maize Leaf Disease Detection
+        </a>
+        <nav>
+            <a class="{% if request.endpoint == 'train_page' %}active{% endif %}" href="{{ url_for('train_page') }}">Train Model</a>
+            <a class="{% if request.endpoint == 'predict_page' %}active{% endif %}" href="{{ url_for('predict_page') }}">Predict Leaf</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    <div class="container">
+        MSc IT Research Prototype — Healthy / Infected maize leaf classification with confidence checking.
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
